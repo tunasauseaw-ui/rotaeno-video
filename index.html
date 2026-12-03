@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none}
+  #stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  #vid{max-width:100%;max-height:100%;will-change:transform}
+  #ui{position:fixed;left:0;right:0;bottom:18px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  button,input{font-size:15px;padding:8px 12px;border-radius:10px;border:none}
+  button{background:#2a2a2a;color:#fff}
+</style>
+</head>
+<body>
+<div id="stage"><video id="vid" playsinline></video></div>
+<div id="ui">
+  <input id="file" type="file" accept="video/*">
+  <button id="start">开始转动</button>
+  <button id="zero">归零</button>
+</div>
+<script>
+const vid = document.getElementById('vid');
+document.getElementById('file').onchange = e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  vid.src = URL.createObjectURL(f);
+  vid.play();
+};
+
+let angle = 0, last = 0, running = false;
+
+async function startGyro() {
+  if (typeof DeviceMotionEvent !== 'undefined' &&
+      typeof DeviceMotionEvent.requestPermission === 'function') {
+    const r = await DeviceMotionEvent.requestPermission();
+    if (r !== 'granted') { alert('没给陀螺仪权限'); return; }
+  }
+  last = performance.now();
+  window.addEventListener('devicemotion', onMotion);
+  running = true;
+}
+
+function onMotion(e) {
+  if (!running) return;
+  const now = performance.now();
+  const dt = (now - last) / 1000; last = now;
+  if (e.rotationRate && e.rotationRate.alpha != null) {
+    angle += e.rotationRate.alpha * dt;          // 绕屏幕法线的角速度积分
+    vid.style.transform = `rotate(${angle}deg)`;
+  }
+}
+document.getElementById('start').onclick = startGyro;
+document.getElementById('zero').onclick = () => { angle = 0; vid.style.transform = 'rotate(0deg)'; };
+</script>
+</body>
+</html>
